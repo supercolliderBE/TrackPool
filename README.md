@@ -55,7 +55,20 @@ The app runs on the macOS version that Homebrew's LAME was built for, or newer (
 prints it). To support older systems, build LAME yourself with a lower
 `MACOSX_DEPLOYMENT_TARGET`.
 
-The app is ad-hoc signed. Copied to another Mac, it opens with right-click → Open the first time.
+### Signing
+
+macOS asks once whether TrackPool may read files on a network volume, and remembers the answer
+per code signature. `build.sh` signs with a code-signing certificate called `TrackPool Signing`
+when it finds one in your keychain (or the name in `TRACKPOOL_SIGN_IDENTITY`). A fixed certificate
+keeps that permission across rebuilds and updates. Without one it signs ad hoc, and macOS asks again
+after every build.
+
+To create one: Keychain Access → Certificate Assistant → Create a Certificate…, name
+`TrackPool Signing`, identity type Self-Signed Root, certificate type Code Signing. The first build
+asks for keychain access: choose Always Allow.
+
+A self-signed certificate doesn't satisfy Gatekeeper, so on another Mac the app opens with
+right-click → Open the first time. A Developer ID certificate plus notarization removes that.
 
 ## Build
 

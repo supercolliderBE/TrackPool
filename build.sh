@@ -63,9 +63,17 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Ad-hoc sign the libraries first, then the app (inside-out).
-for f in "$FW"/*.dylib; do codesign --force --sign - "$f" >/dev/null; done
-codesign --force --sign - "$APP" >/dev/null
+# Sign the libraries first, then the app (inside-out). With a fixed certificate, macOS keeps
+# permissions (network volume access etc.) across rebuilds; ad-hoc signatures change with every build.
+SIGN_ID="${TRACKPOOL_SIGN_IDENTITY:-TrackPool Signing}"
+if security find-identity -p codesigning | grep -q "\"$SIGN_ID\""; then
+  echo "▸ Signing with \"$SIGN_ID\""
+else
+  echo "▸ Ad-hoc signing (no \"$SIGN_ID\" certificate; macOS will ask for permissions again after each build)"
+  SIGN_ID="-"
+fi
+for f in "$FW"/*.dylib; do codesign --force --sign "$SIGN_ID" "$f" >/dev/null; done
+codesign --force --sign "$SIGN_ID" "$APP" >/dev/null
 
 mkdir -p "$HOME/Applications"
 rm -rf "$HOME/Applications/TrackPool.app"
