@@ -643,7 +643,7 @@ struct EmptyLibraryView: View {
         ContentUnavailableView {
             Label("Add your music folder", systemImage: "music.note.house")
         } description: {
-            Text("Mount the NAS share in Finder first (for example smb://your-nas/music), then choose the folder that holds your library.")
+            Text("Mount the network share in Finder first if your music is on one, then choose the folder that holds your library.")
         } actions: {
             Button("Choose Folder…") {
                 if let path = chooseFolder() {

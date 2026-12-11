@@ -1,8 +1,12 @@
 # TrackPool
 
-A small native Mac app for picking tracks out of the music library on the NAS:
-search or browse it instantly, drag tracks into a holding pool, then export the pool
-as MP3 320 to a folder or to the Raspberry Pi.
+A small native Mac app for picking tracks out of a large music library: search or browse
+it instantly, drag tracks into a holding pool, then export the pool as MP3 320 to any
+destination.
+
+The library can live anywhere the Mac can read: a local folder, an external drive or a
+network share. The destination can be any folder (local, USB stick, mounted share) or a
+remote machine over SSH.
 
 ## How it works
 
@@ -47,27 +51,24 @@ open ~/Applications/TrackPool.app
 
 ## First run
 
-1. In Finder, choose **Go → Connect to Server**, enter `smb://your-nas/music`,
-   and connect.
-2. In TrackPool, click **Choose Folder…** and pick
-   `/Volumes/music/Organised/FLAC IMPORTS`. You can add more folders, such as
-   `MP3 320`, under **Settings → Library**.
-3. Wait for the first scan. It reads every file once, so it may take a while over the
-   network. Later rescans (⌘R) are quick.
-4. Under **Settings → Destinations**, add a folder, or an SSH target like
-   `pi@raspberrypi.local:/home/pi/Music/TrackPool`.
+1. Make sure the library is reachable. For a network share, mount it in Finder first
+   (**Go → Connect to Server**).
+2. In TrackPool, click **Choose Folder…** and pick your music folder. You can add more
+   folders under **Settings → Library**.
+3. Wait for the first scan. It reads every file once, so on a network share it may take a
+   while. Later rescans (⌘R) are quick.
+4. In the pool, choose an **Export to** folder, or under **Settings → Destinations** enter
+   an SSH target like `user@host:/path/to/music`.
 
-### Setting up the Pi as a destination
+### Exporting over SSH
 
 SSH destinations need passwordless key login. Set it up once in Terminal:
 
 ```bash
 ssh-keygen -t ed25519          # only if you don't have a key yet
-ssh-copy-id pi@raspberrypi.local
-ssh pi@raspberrypi.local       # should log in without asking for a password
+ssh-copy-id user@host
+ssh user@host                  # should log in without asking for a password
 ```
-
-Then point Mixxx's library on the Pi at the destination folder.
 
 ## Files
 
