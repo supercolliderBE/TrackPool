@@ -15,6 +15,27 @@ remote machine over SSH.
 **[Download the latest release](https://github.com/supercolliderBE/TrackPool/releases/latest)** (Apple Silicon, macOS 26+).
 The first time, right-click the app → Open, because it isn't notarised.
 
+## Why it exists
+
+I DJ digitally, and my music library is large: tens of thousands of tracks in a mix of FLAC
+and MP3. Before a gig I need to dig through it quickly, listen to candidates and pull
+together the set I want to bring. Then I need those tracks in a format that plays anywhere,
+on whatever I end up playing on.
+
+My portable rig is a Raspberry Pi running Mixxx. Copying lossless files to it isn't
+practical, and browsing a big library from a network share is slow. TrackPool is built
+around that workflow:
+
+1. **Scroll and audition.** The whole library is indexed locally, so search and browsing are
+   instant. Clicking a track plays it straight away, and the arrow keys step through tracks
+   while they play. Musical key is shown where it's tagged.
+2. **Collect.** Drag what you want into the pool, and remove anything you change your mind about.
+3. **Export.** One click turns the pool into a flat folder of MP3 320s with tags and cover art.
+   That format works on any DJ software or hardware. Files that are already MP3 are copied as
+   they are, never re-encoded.
+4. **Take it to the gig.** Export straight to a USB stick or to a folder on the Pi over SSH, and
+   point Mixxx at it.
+
 ## How it works
 
 - **Local index.** The first scan walks the library folders and reads each file's tags
