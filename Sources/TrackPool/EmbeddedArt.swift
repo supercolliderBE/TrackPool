@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import AVFoundation
 
 /// Reads cover art straight from the start of the file: the FLAC PICTURE block or the ID3v2 APIC frame.
-/// Only the metadata header is read, which is what makes this fast over SMB (ffmpeg read far more).
+/// Only the metadata header is read, which is what makes this fast over SMB.
 enum EmbeddedArt {
     static func read(path: String) -> Data? {
         guard let fh = FileHandle(forReadingAtPath: path) else { return nil }

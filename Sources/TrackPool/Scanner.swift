@@ -6,14 +6,14 @@ struct ScanProgress: Sendable {
     var total: Int
 }
 
-/// Walks the library folders, reads tags with ffprobe for new/changed files, and updates the database.
+/// Walks the library folders, reads tags natively (TagReader) for new/changed files, and updates the database.
 /// Unchanged files (same size + modification date) are skipped, so rescans are quick.
 struct Scanner: Sendable {
     static let audioExtensions: Set<String> = ["flac", "mp3", "m4a", "aac", "alac", "wav", "aiff", "aif", "ogg", "opus", "wma", "ape", "wv", "dsf"]
 
     let db: Database
     let roots: [String]
-    var concurrency = 16  // ffprobe over SMB is latency-bound, not CPU-bound
+    var concurrency = 24  // reading headers over SMB is latency-bound, not CPU-bound
 
     func scan(fullRescan: Bool, progress: @escaping @Sendable (ScanProgress) -> Void) async -> (added: Int, removed: Int) {
         progress(ScanProgress(phase: "Listing files…", done: 0, total: 0))
@@ -49,14 +49,13 @@ struct Scanner: Sendable {
         let total = todo.count
         var done = 0
         var batch: [Track] = []
-        let ffprobe = Tools.ffprobe
         progress(ScanProgress(phase: "Reading tags", done: 0, total: total))
 
         await withTaskGroup(of: Track.self) { group in
             var next = 0
             while next < min(concurrency, todo.count) {
                 let (path, stamp) = todo[next]
-                group.addTask { await Scanner.readTrack(path: path, size: stamp.0, mtime: stamp.1, ffprobe: ffprobe) }
+                group.addTask { await Scanner.readTrack(path: path, size: stamp.0, mtime: stamp.1) }
                 next += 1
             }
             while let t = await group.next() {
@@ -68,7 +67,7 @@ struct Scanner: Sendable {
                 }
                 if next < todo.count {
                     let (path, stamp) = todo[next]
-                    group.addTask { await Scanner.readTrack(path: path, size: stamp.0, mtime: stamp.1, ffprobe: ffprobe) }
+                    group.addTask { await Scanner.readTrack(path: path, size: stamp.0, mtime: stamp.1) }
                     next += 1
                 }
             }
@@ -78,31 +77,22 @@ struct Scanner: Sendable {
         return (total, removed.count)
     }
 
-    static func readTrack(path: String, size: Int64, mtime: Double, ffprobe: String?) async -> Track {
+    static func readTrack(path: String, size: Int64, mtime: Double) async -> Track {
         var t = Track(id: 0, path: path, title: "", artist: "", albumArtist: "", album: "", genre: "", year: "",
                       trackNo: 0, discNo: 0, duration: 0, bitrate: 0, size: size, mtime: mtime)
 
-        if let ffprobe,
-           let r = try? await Tools.run(ffprobe, ["-v", "quiet", "-probesize", "65536", "-analyzeduration", "0",
-                                            "-print_format", "json", "-show_format", path]),
-           r.status == 0,
-           let json = try? JSONSerialization.jsonObject(with: r.stdout) as? [String: Any],
-           let format = json["format"] as? [String: Any] {
-            var tags: [String: String] = [:]
-            if let raw = format["tags"] as? [String: Any] {
-                for (k, v) in raw { tags[k.lowercased()] = "\(v)".trimmingCharacters(in: .whitespacesAndNewlines) }
-            }
-            t.title = tags["title"] ?? ""
-            t.artist = tags["artist"] ?? ""
-            t.albumArtist = tags["album_artist"] ?? tags["albumartist"] ?? tags["album artist"] ?? ""
-            t.album = tags["album"] ?? ""
-            t.genre = tags["genre"] ?? ""
-            t.year = String((tags["date"] ?? tags["year"] ?? tags["originaldate"] ?? "").prefix(4))
-            t.trackNo = leadingInt(tags["track"] ?? tags["tracknumber"])
-            t.discNo = leadingInt(tags["disc"] ?? tags["discnumber"])
-            t.key = tags["initialkey"] ?? tags["tkey"] ?? tags["key"] ?? ""
-            t.duration = Double(format["duration"] as? String ?? "") ?? 0
-            t.bitrate = (Int(format["bit_rate"] as? String ?? "") ?? 0) / 1000
+        if let tags = await TagReader.read(path: path) {
+            t.title = tags.first("title") ?? ""
+            t.artist = tags.fields["artist"]?.joined(separator: "; ") ?? ""
+            t.albumArtist = tags.first("albumartist", "album artist", "album_artist") ?? ""
+            t.album = tags.first("album") ?? ""
+            t.genre = tags.first("genre") ?? ""
+            t.year = String((tags.first("date", "year", "originaldate") ?? "").prefix(4))
+            t.trackNo = leadingInt(tags.first("tracknumber", "track"))
+            t.discNo = leadingInt(tags.first("discnumber", "disc"))
+            t.key = tags.first("initialkey", "key") ?? ""
+            t.duration = tags.duration
+            t.bitrate = tags.bitrate
         }
 
         // Fall back to the folder layout (Artist/Album/NN Title.ext) for anything untagged.

@@ -13,7 +13,6 @@ enum Tools {
     }
 
     static var ffmpeg: String? { find("ffmpeg") }
-    static var ffprobe: String? { find("ffprobe") }
     static var rsync: String? { find("rsync") }
 
     struct Result: Sendable {

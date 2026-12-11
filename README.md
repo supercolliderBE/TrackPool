@@ -15,7 +15,7 @@ remote machine over SSH.
 ## How it works
 
 - **Local index.** The first scan walks the library folders and reads each file's tags
-  with `ffprobe`. The results go into a SQLite database at
+  natively (FLAC, MP3, WAV and AIFF headers are parsed directly; M4A goes through AVFoundation). The results go into a SQLite database at
   `~/Library/Application Support/TrackPool/library.sqlite`. At launch the whole index
   is loaded into memory, so search keeps up as you type.
   - Every word you type has to match somewhere in the title, artist, album, genre, year or filename.
@@ -31,8 +31,8 @@ remote machine over SSH.
   - Reorder the pool by dragging. Press Delete to remove tracks.
   - The pool is saved when you quit.
 - **Export** (⌘E).
-  - FLAC and other formats are converted with `ffmpeg` to MP3 at 320 kbps. Tags and
-    embedded cover art are kept.
+  - FLAC, ALAC, M4A, WAV and AIFF are decoded by macOS and encoded to MP3 320 (CBR) by the
+    built-in LAME encoder. Tags (ID3v2.3, including key and BPM) and cover art are carried over.
   - Files that are already MP3 are copied as they are.
   - Everything is first written to a staging folder on the Mac, then copied to the
     destination with `rsync`.
@@ -41,9 +41,21 @@ remote machine over SSH.
 
 ## Requirements
 
-- macOS 14 (Sonoma) or newer
+The built app is self-contained: nothing needs to be installed to run it. Its LAME encoder
+and the Inter font are bundled inside the `.app`, and `rsync`/`ssh` ship with macOS.
+If ffmpeg happens to be installed, it's used as a fallback for formats macOS can't decode
+(Ogg, Opus, WMA).
+
+To build it:
+
 - Xcode command-line tools: `xcode-select --install` (skip this if Xcode is installed)
-- ffmpeg: `brew install ffmpeg` (ffprobe comes with it)
+- LAME: `brew install lame` (only needed at build time; `build.sh` copies it into the app)
+
+The app runs on the macOS version that Homebrew's LAME was built for, or newer (`build.sh`
+prints it). To support older systems, build LAME yourself with a lower
+`MACOSX_DEPLOYMENT_TARGET`.
+
+The app is ad-hoc signed. Copied to another Mac, it opens with right-click → Open the first time.
 
 ## Build
 
@@ -79,9 +91,11 @@ ssh user@host                  # should log in without asking for a password
 | File | What it does |
 |---|---|
 | `Database.swift` | SQLite storage for the index |
-| `Scanner.swift` | Walks the folders and reads tags with ffprobe |
+| `Scanner.swift` | Walks the folders and reads tags for new or changed files |
+| `TagReader.swift` | Native tag and duration reader (FLAC, ID3v2, MPEG, WAV/AIFF; AVFoundation for the rest) |
+| `MP3Encoder.swift` | AVAudioFile decode → LAME 320 kbps encode, and the ID3v2.3 tag writer |
 | `Library.swift` | App state: search and browse filtering, the pool, settings |
-| `Exporter.swift` | ffmpeg conversion plus rsync copy |
+| `Exporter.swift` | Converts or copies into a staging folder, then rsyncs to the destination |
 | `ContentView.swift` | Main window: browser, results table, status bar |
 | `PoolView.swift` | Holding pool and export sheet |
 | `SettingsView.swift` | Library folders, destinations, tool check |
@@ -89,3 +103,8 @@ ssh user@host                  # should log in without asking for a password
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+Bundled third-party components (their licences are in `Resources/Licenses` and inside the app):
+
+- [LAME](https://lame.sourceforge.io/) and [mpg123](https://www.mpg123.de/), LGPL, linked dynamically
+- [Inter](https://rsms.me/inter/) by Rasmus Andersson, SIL Open Font License 1.1

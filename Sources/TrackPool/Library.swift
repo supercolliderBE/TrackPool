@@ -198,12 +198,6 @@ final class Library {
             scanStatus = "Can't reach \(missing.joined(separator: ", ")). Is the NAS mounted?"
             return
         }
-        // Without ffprobe every file would be indexed from folder names only, and since rescans skip
-        // unchanged files, those rows would never be fixed after installing ffmpeg.
-        guard Tools.ffprobe != nil else {
-            scanStatus = "ffprobe not found. Run `brew install ffmpeg`, then rescan."
-            return
-        }
         isScanning = true
         scanFraction = nil
         let scanner = Scanner(db: db, roots: roots)

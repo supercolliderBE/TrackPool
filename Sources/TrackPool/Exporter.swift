@@ -26,11 +26,6 @@ final class ExportJob {
 
     func start(tracks: [Track], destination: Destination, concurrency: Int = 4) {
         guard !isRunning else { return }
-        guard let ffmpeg = Tools.ffmpeg else {
-            failed = true; finished = true
-            errors.append("ffmpeg not found. Install it with:  brew install ffmpeg")
-            return
-        }
         guard let rsync = Tools.rsync else {
             failed = true; finished = true
             errors.append("rsync not found.")
@@ -63,7 +58,7 @@ final class ExportJob {
                 while next < min(concurrency, jobs.count) {
                     let (t, out) = jobs[next]; next += 1
                     group.addTask {
-                        let err = await ExportJob.process(track: t, to: out, ffmpeg: ffmpeg)
+                        let err = await ExportJob.process(track: t, to: out)
                         return (t, err)
                     }
                 }
@@ -79,7 +74,7 @@ final class ExportJob {
                     if next < jobs.count && !self.cancelled {
                         let (nt, nout) = jobs[next]; next += 1
                         group.addTask {
-                            let err = await ExportJob.process(track: nt, to: nout, ffmpeg: ffmpeg)
+                            let err = await ExportJob.process(track: nt, to: nout)
                             return (nt, err)
                         }
                     }
@@ -138,7 +133,7 @@ final class ExportJob {
     // MARK: - Per-file work (runs off the main actor)
 
     /// Returns nil on success, or an error message.
-    nonisolated static func process(track t: Track, to out: URL, ffmpeg: String) async -> String? {
+    nonisolated static func process(track t: Track, to out: URL) async -> String? {
         let fm = FileManager.default
         guard fm.fileExists(atPath: t.path) else { return "source file not found (is the NAS mounted?)" }
         do {
@@ -150,30 +145,41 @@ final class ExportJob {
             do { try fm.copyItem(at: URL(fileURLWithPath: t.path), to: out) }
             catch { return error.localizedDescription }
         } else {
-            let base = ["-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-i", t.path]
-            let audio = ["-c:a", "libmp3lame", "-b:a", "320k", "-map_metadata", "0",
-                         "-id3v2_version", "3", "-write_id3v1", "1", out.path]
-            // First try keeping embedded cover art, then without it if the art can't go into an MP3.
-            let withArt = base + ["-map", "0:a:0", "-map", "0:v:0?", "-c:v", "copy", "-disposition:v:0", "attached_pic"] + audio
-            let noArt = base + ["-map", "0:a:0"] + audio
-            var lastErr = "conversion failed"
-            var ok = false
-            for args in [withArt, noArt] {
-                if let r = try? await Tools.run(ffmpeg, args) {
-                    if r.status == 0 { ok = true; break }
-                    lastErr = r.stderr.split(separator: "\n").last.map(String.init) ?? "ffmpeg exit \(r.status)"
-                }
+            let src = URL(fileURLWithPath: t.path)
+            let tags = await TagReader.read(path: t.path)
+            let art = EmbeddedArt.read(path: t.path) ?? EmbeddedArt.folderImage(near: t.path)
+            // Pull the source over in one sequential read first: AVAudioFile's many small reads are
+            // much slower over SMB than a plain copy.
+            let local = out.deletingLastPathComponent()
+                .appendingPathComponent(".source-\(UUID().uuidString).\(src.pathExtension)")
+            defer { try? fm.removeItem(at: local) }
+            do {
+                try fm.copyItem(at: src, to: local)
+                try MP3Encoder.encode(source: local, to: out, id3: ID3Writer.tag(from: tags, art: art))
+            } catch {
                 try? fm.removeItem(at: out)
+                // Formats macOS can't decode (Ogg, Opus, WMA…): use ffmpeg if it happens to be installed.
+                guard let ffmpeg = Tools.ffmpeg else {
+                    return "can't convert \(t.fileExtension.uppercased()): \(error.localizedDescription)"
+                }
+                let args = ["-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-i", t.path, "-map", "0:a:0",
+                            "-c:a", "libmp3lame", "-b:a", "320k", "-map_metadata", "0", "-id3v2_version", "3", out.path]
+                guard let r = try? await Tools.run(ffmpeg, args), r.status == 0 else {
+                    try? fm.removeItem(at: out)
+                    return "conversion failed: \(error.localizedDescription)"
+                }
             }
-            if !ok { return lastErr }
         }
         // Give the output the source's date so re-exports to the same place are skipped by rsync.
-        try? fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: t.mtime)], ofItemAtPath: out.path)
+        // (Read from the file itself: the index's copy can be 0 for rows waiting on a rescan.)
+        if let date = (try? fm.attributesOfItem(atPath: t.path))?[.modificationDate] as? Date {
+            try? fm.setAttributes([.modificationDate: date], ofItemAtPath: out.path)
+        }
         return nil
     }
 
     /// Files go straight into the destination folder under their original name, as .mp3
-    /// ("01 - Title.flac" -> "01 - Title.mp3"). Tags and cover art are carried over by ffmpeg.
+    /// ("01 - Title.flac" -> "01 - Title.mp3"). Tags and cover art are carried over by ID3Writer.
     nonisolated static func fileName(for t: Track) -> String {
         clean((t.fileName as NSString).deletingPathExtension) + ".mp3"
     }

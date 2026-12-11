@@ -3,7 +3,7 @@ import AppKit
 import CryptoKit
 
 /// Embedded cover art, one image per album.
-/// Extracted with ffmpeg from the first track of the album that's asked for, scaled to 256 px and cached
+/// Read from the first track of the album that's asked for, scaled to 256 px and cached
 /// as JPEG in ~/Library/Caches/TrackPool/Artwork, so each album is read from the NAS only once.
 /// Albums without art get an empty marker file so they aren't retried on every scroll.
 actor ArtworkCache {
@@ -112,7 +112,7 @@ struct AlbumArt: View {
             .strokeBorder(.black.opacity(0.08), lineWidth: 0.5))
         .task(id: key) {
             if let img = ArtworkCache.shared.cached(key) { image = img; loadedKey = key; return }
-            // Short delay so rows that fly past while scrolling don't each start an ffmpeg.
+            // Short delay so rows that fly past while scrolling don't each start a read.
             try? await Task.sleep(for: .milliseconds(120))
             if Task.isCancelled { return }
             let img = await ArtworkCache.shared.image(for: track)

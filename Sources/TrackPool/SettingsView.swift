@@ -55,12 +55,10 @@ struct LibrarySettings: View {
             }
 
             Section("Tools") {
-                toolRow("ffprobe (reads tags)", Tools.ffprobe)
-                toolRow("ffmpeg (converts to MP3)", Tools.ffmpeg)
+                toolRow("Tag reading and MP3 encoding", "built in")
                 toolRow("rsync (copies to destination)", Tools.rsync)
-                if Tools.ffmpeg == nil || Tools.ffprobe == nil {
-                    Text("Install with Homebrew:  brew install ffmpeg").font(.caption).textSelection(.enabled)
-                }
+                Text("FLAC, ALAC, AAC/M4A, WAV and AIFF are converted with the built-in LAME encoder. ffmpeg is only used, if installed, for formats macOS can't decode (Ogg, Opus, WMA…).")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
