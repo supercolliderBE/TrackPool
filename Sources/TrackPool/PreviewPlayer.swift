@@ -127,7 +127,7 @@ struct NowPlayingBar: View {
                         Text(t.title).font(Theme.font(13, .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                         Text(t.artist.isEmpty ? t.browseArtist : t.artist).font(Theme.font(12)).foregroundStyle(Theme.dim).lineLimit(1)
                     }
-                    .layoutPriority(1)
+                    // Title truncates first; the controls on the right keep their size.
 
                     Spacer(minLength: 8)
 
@@ -156,15 +156,20 @@ struct NowPlayingBar: View {
                     .fixedSize()
 
                     if library.poolIDs.contains(t.id) {
-                        Label("In pool", systemImage: "checkmark")
-                            .font(Theme.font(12, .semibold)).foregroundStyle(Theme.deckBHi)
-                            .fixedSize()
-                    } else {
-                        Button { library.addToPool([t.id]) } label: {
-                            Label("Add to Pool", systemImage: "plus")
+                        ViewThatFits(in: .horizontal) {
+                            Label("In pool", systemImage: "checkmark")
+                            Image(systemName: "checkmark")
                         }
-                        .buttonStyle(SolidButtonStyle(height: 26, fontSize: 12))
-                        .fixedSize()
+                        .font(Theme.font(12, .semibold)).foregroundStyle(Theme.deckBHi)
+                        .help("In the pool")
+                    } else {
+                        ViewThatFits(in: .horizontal) {
+                            Button { library.addToPool([t.id]) } label: { Label("Add to Pool", systemImage: "plus") }
+                                .buttonStyle(SolidButtonStyle(height: 26, fontSize: 12)).fixedSize()
+                            Button { library.addToPool([t.id]) } label: { Image(systemName: "plus") }
+                                .buttonStyle(SolidButtonStyle(height: 26, fontSize: 12)).fixedSize()
+                        }
+                        .help("Add to pool")
                     }
                     Button { player.stop() } label: { Image(systemName: "xmark").font(.system(size: 11, weight: .bold)) }
                         .buttonStyle(IconButtonStyle())

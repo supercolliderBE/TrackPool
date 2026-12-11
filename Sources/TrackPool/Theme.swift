@@ -68,6 +68,7 @@ struct SolidButtonStyle: ButtonStyle {
         configuration.label
             .font(Theme.font(fontSize, .bold))
             .foregroundStyle(.white)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: height)
             .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(configuration.isPressed ? pressedColor : (hovering ? hoverColor : color)))
