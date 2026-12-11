@@ -1,4 +1,6 @@
-# TrackPool
+<p align="center"><img src="docs/icon.png" width="128" alt="TrackPool icon"></p>
+
+<h1 align="center">TrackPool</h1>
 
 A small native Mac app for picking tracks out of a large music library: search or browse
 it instantly, drag tracks into a holding pool, then export the pool as MP3 320 to any
@@ -7,6 +9,8 @@ destination.
 The library can live anywhere the Mac can read: a local folder, an external drive or a
 network share. The destination can be any folder (local, USB stick, mounted share) or a
 remote machine over SSH.
+
+![TrackPool](docs/screenshot.png)
 
 ## How it works
 
