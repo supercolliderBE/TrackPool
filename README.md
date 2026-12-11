@@ -13,7 +13,7 @@ remote machine over SSH.
 ![TrackPool](docs/screenshot.png)
 
 **[Download the latest release](https://github.com/supercolliderBE/TrackPool/releases/latest)** (Apple Silicon, macOS 26+).
-The first time, right-click the app → Open, because it isn't notarized.
+The first time, right-click the app → Open, because it isn't notarised.
 
 ## How it works
 
@@ -71,7 +71,7 @@ To create one: Keychain Access → Certificate Assistant → Create a Certificat
 asks for keychain access: choose Always Allow.
 
 A self-signed certificate doesn't satisfy Gatekeeper, so on another Mac the app opens with
-right-click → Open the first time. A Developer ID certificate plus notarization removes that.
+right-click → Open the first time. A Developer ID certificate plus notarisation removes that.
 
 ## Build
 
@@ -116,11 +116,11 @@ ssh user@host                  # should log in without asking for a password
 | `PoolView.swift` | Holding pool and export sheet |
 | `SettingsView.swift` | Library folders, destinations, tool check |
 
-## License
+## Licence
 
 MIT. See [LICENSE](LICENSE).
 
-Bundled third-party components (their licences are in `Resources/Licenses` and inside the app):
+Bundled third-party components (their licences are in `Resources/Licences` and inside the app):
 
 - [LAME](https://lame.sourceforge.io/) and [mpg123](https://www.mpg123.de/), LGPL, linked dynamically
 - [Inter](https://rsms.me/inter/) by Rasmus Andersson, SIL Open Font License 1.1

@@ -38,7 +38,7 @@ done
 # Inter (SIL OFL) and the third-party licences.
 mkdir -p "$APP/Contents/Resources/Fonts"
 cp Resources/Fonts/*.otf "$APP/Contents/Resources/Fonts/"
-cp -R Resources/Licenses "$APP/Contents/Resources/"
+cp -R Resources/Licences "$APP/Contents/Resources/"
 [ -f Resources/AppIcon.icns ] || swift scripts/make-icon.swift
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
