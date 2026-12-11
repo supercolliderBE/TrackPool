@@ -12,6 +12,9 @@ remote machine over SSH.
 
 ![TrackPool](docs/screenshot.png)
 
+**[Download the latest release](https://github.com/supercolliderBE/TrackPool/releases/latest)** (Apple Silicon, macOS 26+).
+The first time, right-click the app → Open, because it isn't notarized.
+
 ## How it works
 
 - **Local index.** The first scan walks the library folders and reads each file's tags
